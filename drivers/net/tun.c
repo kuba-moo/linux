@@ -85,6 +85,8 @@
 
 #include "tun_vnet.h"
 
+MODULE_IMPORT_NS(NETDEV_INTERNAL);
+
 static void tun_default_link_ksettings(struct net_device *dev,
 				       struct ethtool_link_ksettings *cmd);
 

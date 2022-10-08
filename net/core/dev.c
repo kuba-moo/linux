@@ -5457,7 +5457,7 @@ out_redir:
 	kfree_skb_reason(*pskb, SKB_DROP_REASON_XDP);
 	return XDP_DROP;
 }
-EXPORT_SYMBOL_GPL(do_xdp_generic);
+EXPORT_SYMBOL_NS_GPL(do_xdp_generic, NETDEV_INTERNAL);
 
 static int netif_rx_internal(struct sk_buff *skb)
 {
