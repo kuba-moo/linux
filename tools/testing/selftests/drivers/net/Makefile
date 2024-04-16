@@ -14,6 +14,7 @@ TEST_PROGS := \
 	netcons_overflow.sh \
 	netcons_sysdata.sh \
 	ping.py \
+	psp.py \
 	queues.py \
 	stats.py \
 	shaper.py \
