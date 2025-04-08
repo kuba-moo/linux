@@ -3220,7 +3220,7 @@ def main():
     if args.mode == 'user':
         headers.append(parsed.uapi_header)
     seen_header = []
-    for one in headers:
+    for one in sorted(headers):
         if one not in seen_header:
             cw.p(f"#include <{one}>")
             seen_header.append(one)
