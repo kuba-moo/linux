@@ -772,9 +772,9 @@ class TypeArrayNest(Type):
         local_vars = ['const struct nlattr *attr2;']
         get_lines = [f'attr_{self.c_name} = attr;',
                      'ynl_attr_for_each_nested(attr2, attr) {',
-                     '\tif (ynl_attr_validate(yarg, attr2))',
-                     '\t\treturn YNL_PARSE_CB_ERROR;',
-                     f'\t{var}->n_{self.c_name}++;',
+                     'if (ynl_attr_validate(yarg, attr2))',
+                     'return YNL_PARSE_CB_ERROR;',
+                     f'{var}->n_{self.c_name}++;',
                      '}']
         return get_lines, None, local_vars
 
@@ -1524,6 +1524,9 @@ class CodeWriter:
             self._out.write('\n')
             self._nl = False
 
+        if line.endswith('}'):
+            self._ind -= 1
+
         ind = self._ind
         if line[-1] == ':':
             ind -= 1
@@ -1536,6 +1539,9 @@ class CodeWriter:
             ind += add_ind
         self._out.write('\t' * ind + line + '\n')
 
+        if line.endswith('{'):
+            self._ind += 1
+
     def nl(self):
         self._nl = True
 
@@ -1543,7 +1549,6 @@ class CodeWriter:
         if line:
             line = line + ' '
         self.p(line + '{')
-        self._ind += 1
 
     def block_end(self, line=''):
         if line and line[0] not in {';', ','}:
