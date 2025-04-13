@@ -384,6 +384,18 @@ int ynl_attr_validate(struct ynl_parse_arg *yarg, const struct nlattr *attr)
 	return 0;
 }
 
+int ynl_submsg_validate(struct ynl_parse_arg *yarg, __u32 selector_len,
+			const char *field_name, const char *sel_name)
+{
+	if (!selector_len) {
+		yerr(yarg->ys, YNL_ERROR_SUBMSG_KEY,
+		     "Parsing error: Sub-message key not set (msg %s, key %s)",
+		     field_name, sel_name);
+		return -1;
+	}
+	return 0;
+}
+
 /* Generic code */
 
 static void ynl_err_reset(struct ynl_sock *ys)
