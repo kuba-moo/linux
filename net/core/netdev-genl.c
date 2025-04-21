@@ -635,7 +635,7 @@ int netdev_nl_queue_set_doit(struct sk_buff *skb, struct genl_info *info)
 	if (!mod)
 		goto exit_free_cfg;
 
-	ret = netdev_rx_queue_restart(netdev, q_id);
+	ret = netdev_rx_queue_restart(netdev, q_id, info->extack);
 	if (ret)
 		goto exit_free_cfg;
 
