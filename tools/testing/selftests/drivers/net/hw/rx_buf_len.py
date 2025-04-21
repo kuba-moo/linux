@@ -40,6 +40,12 @@ def _do_bpftrace(cfg, mul, base_size, tgt_queue=None):
             good += v
         elif mul < 1 and k >= base_size:
             bad += v
+    print(t)
+    print(bad, good)
+    print(sizes)
+    print(h)
+    print(d)
+    print()
     ksft_eq(bad, 0, "bufer was decreased but large buffers seen")
     if mul > 1:
         ksft_ge(good, 100, "bufer was increased but no large buffers seen")
@@ -208,6 +214,7 @@ def queue_check_ring_count(cfg, check_geometry=False) -> None:
     rings, mul, reset = _per_queue_configure(cfg)
 
     channels = cfg.ethnl.channels_get({'header': {'dev-index': cfg.ifindex}})
+    print(channels)
     if channels.get('combined-count', 0) < 4:
         raise KsftSkipEx('need at least 4 rings, have',
                          channels.get('combined-count'))
