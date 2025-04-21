@@ -49,4 +49,4 @@ include ../../../net/ynl.mk
 
 include ../../../net/bpf.mk
 
-$(OUTPUT)/iou-zcrx: LDLIBS += -luring
+$(OUTPUT)/iou-zcrx: LDLIBS += -l:liburing.so.2.10
