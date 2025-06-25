@@ -18221,6 +18221,7 @@ F:	drivers/i2c/busses/i2c-omap.c
 F:	include/linux/platform_data/ams-delta-fiq.h
 F:	include/linux/platform_data/i2c-omap.h
 
+
 OMAP2+ SUPPORT
 M:	Aaro Koskinen <aaro.koskinen@iki.fi>
 M:	Andreas Kemnade <andreas@kemnade.info>
