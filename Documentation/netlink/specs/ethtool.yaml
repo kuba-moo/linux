@@ -2678,6 +2678,7 @@ operations:
           attributes:
             - header
             - context
+            - input-xfrm
             - flow-hash
     -
       name: rss-ntf

@@ -494,6 +494,9 @@ const struct nla_policy ethnl_rss_set_policy[ETHTOOL_A_RSS_FLOW_HASH + 1] = {
 	[ETHTOOL_A_RSS_HEADER] = NLA_POLICY_NESTED(ethnl_header_policy),
 	[ETHTOOL_A_RSS_CONTEXT] = { .type = NLA_U32 },
 	[ETHTOOL_A_RSS_FLOW_HASH] = NLA_POLICY_NESTED(ethnl_rss_flows_policy),
+	[ETHTOOL_A_RSS_INPUT_XFRM] =
+		NLA_POLICY_RANGE(NLA_U32, RXH_XFRM_SYM_XOR,
+					  RXH_XFRM_SYM_OR_XOR),
 };
 
 static int
@@ -502,6 +505,7 @@ ethnl_set_rss_validate(struct ethnl_req_info *req_info, struct genl_info *info)
 	const struct ethtool_ops *ops = req_info->dev->ethtool_ops;
 	struct rss_req_info *request = RSS_REQINFO(req_info);
 	struct nlattr **tb = info->attrs;
+	u32 input_xfrm;
 
 	if (request->rss_context &&
 	    !(ops->cap_rss_ctx_supported || ops->create_rxfh_context)) {
@@ -519,12 +523,19 @@ ethnl_set_rss_validate(struct ethnl_req_info *req_info, struct genl_info *info)
 		return -EOPNOTSUPP;
 	}
 
+	input_xfrm = nla_get_u32_default(tb[ETHTOOL_A_RSS_INPUT_XFRM], 0);
+	if (input_xfrm & ~ops->supported_input_xfrm) {
+		NL_SET_BAD_ATTR(info->extack, tb[ETHTOOL_A_RSS_INPUT_XFRM]);
+		return -EOPNOTSUPP;
+	}
+
 	return 1;
 }
 
 static int
 ethnl_set_rss_fields(struct net_device *dev, struct genl_info *info,
-		     u32 rss_context, struct rss_reply_data *data, bool *mod)
+		     u32 rss_context, u32 input_xfrm_old,
+		     struct rss_reply_data *data, bool *mod)
 {
 	struct nlattr *flow_nest = info->attrs[ETHTOOL_A_RSS_FLOW_HASH];
 	struct nlattr *flows[ETHTOOL_A_FLOW_MAX + 1];
@@ -552,10 +563,19 @@ ethnl_set_rss_fields(struct net_device *dev, struct genl_info *info,
 
 		fields.data = nla_get_u32(flows[i]);
 
+		/* Changing xfrm_input may fail - to avoid any weird consistency
+		 * issues validate against both old and new setting.
+		 */
+		ret = ethtool_check_xfrm_rxfh(input_xfrm_old, fields.data);
+		if (ret) {
+			NL_SET_ERR_MSG_ATTR(info->extack, flows[i],
+					    "conflict with old xfrm-input");
+			return ret;
+		}
 		ret = ethtool_check_xfrm_rxfh(data->input_xfrm, fields.data);
 		if (ret) {
 			NL_SET_ERR_MSG_ATTR(info->extack, flows[i],
-					    "conflict with xfrm-input");
+					    "conflict with new xfrm-input");
 			return ret;
 		}
 
@@ -574,7 +594,9 @@ ethnl_set_rss(struct ethnl_req_info *req_info, struct genl_info *info)
 {
 	struct rss_req_info *request = RSS_REQINFO(req_info);
 	struct net_device *dev = req_info->dev;
+	struct nlattr **tb = info->attrs;
 	struct rss_reply_data data = {};
+	u32 input_xfrm_old;
 	bool mod = false;
 	int ret;
 
@@ -585,8 +607,11 @@ ethnl_set_rss(struct ethnl_req_info *req_info, struct genl_info *info)
 	if (ret)
 		goto exit_unlock;
 
+	input_xfrm_old = data.input_xfrm;
+	ethnl_update_u32(&data.input_xfrm, tb[ETHTOOL_A_RSS_INPUT_XFRM], &mod);
+
 	ret = ethnl_set_rss_fields(dev, info, request->rss_context,
-				   &data, &mod);
+				   input_xfrm_old, &data, &mod);
 	if (ret)
 		goto exit_clean;
 
