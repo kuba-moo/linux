@@ -4955,23 +4955,13 @@ void bnxt_set_ring_params(struct bnxt *bp)
 			agg_factor = jumbo_factor;
 	}
 	if (agg_factor) {
-		if (ring_size > BNXT_MAX_RX_DESC_CNT_JUM_ENA) {
-			ring_size = BNXT_MAX_RX_DESC_CNT_JUM_ENA;
-			netdev_warn(bp->dev, "RX ring size reduced from %d to %d because the jumbo ring is now enabled\n",
-				    bp->rx_ring_size, ring_size);
-			bp->rx_ring_size = ring_size;
-		}
 		agg_ring_size = ring_size * agg_factor;
 
 		bp->rx_agg_nr_pages = bnxt_calc_nr_ring_pages(agg_ring_size,
 							RX_DESC_CNT);
 		if (bp->rx_agg_nr_pages > MAX_RX_AGG_PAGES) {
-			u32 tmp = agg_ring_size;
-
 			bp->rx_agg_nr_pages = MAX_RX_AGG_PAGES;
 			agg_ring_size = MAX_RX_AGG_PAGES * RX_DESC_CNT - 1;
-			netdev_warn(bp->dev, "rx agg ring size %d reduced to %d.\n",
-				    tmp, agg_ring_size);
 		}
 		bp->rx_agg_ring_size = agg_ring_size;
 		bp->rx_agg_ring_mask = (bp->rx_agg_nr_pages * RX_DESC_CNT) - 1;
