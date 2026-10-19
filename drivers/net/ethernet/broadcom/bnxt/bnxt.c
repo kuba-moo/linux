@@ -3741,6 +3741,25 @@ skip_pages:
 	}
 }
 
+/* CPU expected to service cp ring @n. If the IRQ affinity was configured
+ * from the outside (by the user or irqbalance) use its first CPU, like
+ * the affinity notifier does, otherwise our default spread.
+ */
+static unsigned int bnxt_cp_num_to_cpu(struct bnxt *bp, int n)
+{
+	struct cpumask *mask = bp->ring_cpu_mask[n];
+
+	if (test_bit(n, bp->ring_affinity_set) &&
+	    cpumask_intersects(mask, cpu_online_mask))
+		return cpumask_first(mask);
+	return cpumask_local_spread(n, dev_to_node(&bp->pdev->dev));
+}
+
+static int bnxt_cp_num_to_node(struct bnxt *bp, int n)
+{
+	return cpu_to_node(bnxt_cp_num_to_cpu(bp, n));
+}
+
 static int bnxt_alloc_ring(struct bnxt *bp, struct bnxt_ring_mem_info *rmem)
 {
 	struct pci_dev *pdev = bp->pdev;
@@ -3996,8 +4015,7 @@ static int bnxt_alloc_rx_agg_bmap(struct bnxt *bp, struct bnxt_rx_ring_info *rxr
 
 static int bnxt_alloc_rx_rings(struct bnxt *bp)
 {
-	int numa_node = dev_to_node(&bp->pdev->dev);
-	int i, rc = 0, agg_rings = 0, cpu;
+	int i, rc = 0, agg_rings = 0;
 
 	if (!bp->rx_ring)
 		return -ENOMEM;
@@ -4012,8 +4030,7 @@ static int bnxt_alloc_rx_rings(struct bnxt *bp)
 
 		ring = &rxr->rx_ring_struct;
 
-		cpu = cpumask_local_spread(i, numa_node);
-		cpu_node = cpu_to_node(cpu);
+		cpu_node = bnxt_cp_num_to_node(bp, i);
 		netdev_dbg(bp->dev, "Allocating page pool for rx_ring[%d] on numa_node: %d\n",
 			   i, cpu_node);
 		rc = bnxt_alloc_rx_page_pool(bp, rxr, cpu_node);
@@ -16369,7 +16386,7 @@ static int bnxt_queue_mem_alloc(struct net_device *dev,
 	struct bnxt_rx_ring_info *rxr, *clone;
 	struct bnxt *bp = netdev_priv(dev);
 	struct bnxt_ring_struct *ring;
-	int rc;
+	int nid, rc;
 
 	if (!bp->rx_ring)
 		return -ENETDOWN;
@@ -16390,7 +16407,8 @@ static int bnxt_queue_mem_alloc(struct net_device *dev,
 	clone->rx_tpa = NULL;
 	clone->rx_tpa_idx_map = NULL;
 
-	rc = bnxt_alloc_rx_page_pool(bp, clone, rxr->page_pool->p.nid);
+	nid = bnxt_cp_num_to_node(bp, idx);
+	rc = bnxt_alloc_rx_page_pool(bp, clone, nid);
 	if (rc)
 		return rc;
 
