@@ -2062,13 +2062,11 @@ int init_credit_return(struct hfi1_devdata *dd)
 	for_each_node_with_cpus(i) {
 		int bytes = TXE_NUM_CONTEXTS * sizeof(struct credit_return);
 
-		set_dev_node(&dd->pcidev->dev, i);
-		dd->cr_base[i].va = dma_alloc_coherent(&dd->pcidev->dev,
-						       bytes,
-						       &dd->cr_base[i].dma,
-						       GFP_KERNEL);
+		dd->cr_base[i].va = dma_alloc_coherent_node(&dd->pcidev->dev,
+							    bytes,
+							    &dd->cr_base[i].dma,
+							    GFP_KERNEL, i);
 		if (!dd->cr_base[i].va) {
-			set_dev_node(&dd->pcidev->dev, dd->node);
 			dd_dev_err(dd,
 				   "Unable to allocate credit return DMA range for NUMA %d\n",
 				   i);
@@ -2076,7 +2074,6 @@ int init_credit_return(struct hfi1_devdata *dd)
 			goto free_cr_base;
 		}
 	}
-	set_dev_node(&dd->pcidev->dev, dd->node);
 
 	ret = 0;
 done:
